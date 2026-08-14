@@ -15,8 +15,8 @@ import (
 )
 
 // These tests live in the white-box `package cmd` because the bulk of the
-// command logic worth testing is unexported (installAndRecord, discoverNewSkills,
-// folderChanged, pruneRepo, removeOne, …). Black-box would force them through the
+// command logic worth testing is unexported (installAndRecord, folderChanged,
+// pruneRepo, removeOne, …). Black-box would force them through the
 // full CLI surface, which needs a real network clone and a TTY for prompts.
 
 // writeSkillRepo builds a local source directory containing one skill folder per

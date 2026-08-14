@@ -59,6 +59,32 @@ func TestE2EUpdateDryRun(t *testing.T) {
 	}
 }
 
+func TestE2EUpdateIgnoresUninstalledSkillsFromSameSource(t *testing.T) {
+	isolateHome(t)
+	repo := writeSkillRepo(t, map[string]string{"installed": "installed"})
+	mustRun(t, func() error {
+		return AddCmd().Run(t.Context(), []string{"add", repo, "--global", "--all", "--agent", "claude-code"})
+	})
+
+	writeSkill(t, repo, "not-installed", "not installed")
+	out := captureStdout(t, func() {
+		mustRun(t, func() error {
+			return UpdateCmd().Run(t.Context(), []string{"update", "--global"})
+		})
+	})
+
+	cfg := loadConfig(t)
+	if len(cfg.Skills) != 1 {
+		t.Fatalf("update changed installed skill count to %d, want 1", len(cfg.Skills))
+	}
+	if _, ok := cfg.Skills["not-installed"]; ok {
+		t.Error("update installed a new skill; only add may install it")
+	}
+	if strings.Contains(out, "not-installed") || strings.Contains(out, " new") {
+		t.Errorf("update presented uninstalled skills:\n%s", out)
+	}
+}
+
 func TestE2EUpdateResolvesAgentsForLegacyEntry(t *testing.T) {
 	isolateHome(t)
 	repo := writeSkillRepo(t, map[string]string{"d": "D"})

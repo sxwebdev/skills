@@ -137,9 +137,8 @@ func runAdd(ctx context.Context, cmd *cli.Command) error {
 }
 
 // installAndRecord installs one discovered skill and records it in cfg.Skills.
-// It is the install+record step shared by `add` and `update` (new-skill
-// discovery). The caller is responsible for the cross-repo duplicate guard and
-// for persisting cfg via cfg.Save.
+// The caller is responsible for the cross-repo duplicate guard and for
+// persisting cfg via cfg.Save.
 func installAndRecord(cfg *config.Config, fetched *source.Fetched, src source.Source, repoKey string,
 	skill registry.DiscoveredSkill, agentList []string, projectRoot string, forceCopy bool) error {
 	mode, err := installer.InstallSkill(installer.InstallOpts{

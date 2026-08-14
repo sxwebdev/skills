@@ -13,7 +13,6 @@ import (
 	"github.com/sxwebdev/skills/internal/gitutil"
 	"github.com/sxwebdev/skills/internal/installer"
 	"github.com/sxwebdev/skills/internal/prompt"
-	"github.com/sxwebdev/skills/internal/registry"
 	"github.com/sxwebdev/skills/internal/source"
 	"github.com/sxwebdev/skills/internal/ui"
 	"github.com/urfave/cli/v3"
@@ -70,7 +69,7 @@ func runUpdate(ctx context.Context, cmd *cli.Command) error {
 		bySource[key] = append(bySource[key], name)
 	}
 
-	var updated, upToDate, newInstalled, removed int
+	var updated, upToDate, removed int
 	for key, names := range bySource {
 		src, err := source.Parse(key.repo)
 		if err != nil {
@@ -98,19 +97,13 @@ func runUpdate(ctx context.Context, cmd *cli.Command) error {
 			maybeChanged = append(maybeChanged, name)
 		}
 
-		// Discovery (offer new skills / removal of vanished ones) prompts the
-		// user, so it runs only for an interactive, unfiltered update without
-		// --yes. With --yes (or in CI) it is skipped so the run stays
-		// non-interactive and never blocks waiting for input.
-		discover := prompt.IsInteractive() && len(nameFilter) == 0 && !cmd.Bool("yes")
-
-		if len(maybeChanged) == 0 && !discover {
+		if len(maybeChanged) == 0 {
 			continue // everything verified unchanged via the cheap peek
 		}
 
-		// A clone is needed (to reinstall, to compare a non-peekable hash, or to
-		// scan for new skills). Fetch lazily and once per source; remember a
-		// failure so we don't re-attempt (and re-warn) for the same source.
+		// A clone is needed to reinstall or compare a non-peekable hash. Fetch
+		// lazily and once per source; remember a failure so we don't re-attempt
+		// (and re-warn) for the same source.
 		var fetched *source.Fetched
 		fetchFailed := false
 		ensureFetched := func() *source.Fetched {
@@ -205,8 +198,10 @@ func runUpdate(ctx context.Context, cmd *cli.Command) error {
 			ui.Success("%s updated", name)
 		}
 
-		if discover {
-			newInstalled += discoverNewSkills(cmd, cfg, ensureFetched, src, key.repo, projectRoot, dryRun)
+		// Updating never discovers or installs new skills. `add` is the sole
+		// command for selecting skills from a source. We still offer to remove an
+		// installed skill that vanished, because that reconciles existing state.
+		if prompt.IsInteractive() && len(nameFilter) == 0 && !cmd.Bool("yes") {
 			removed += offerRemoveMissing(cfg, missing, dryRun)
 		}
 
@@ -220,79 +215,8 @@ func runUpdate(ctx context.Context, cmd *cli.Command) error {
 			return err
 		}
 	}
-	ui.Info("\n%d updated, %d up to date, %d new, %d removed", updated, upToDate, newInstalled, removed)
+	ui.Info("\n%d updated, %d up to date, %d removed", updated, upToDate, removed)
 	return nil
-}
-
-// discoverNewSkills scans the fetched source for skills not present in the
-// config and offers to install the ones the user selects. Returns how many were
-// installed (or, in dry-run, would be installed). Interactive only — the caller
-// gates this on prompt.IsInteractive().
-func discoverNewSkills(cmd *cli.Command, cfg *config.Config, ensureFetched func() *source.Fetched,
-	src source.Source, repoKey, projectRoot string, dryRun bool) int {
-	fetched := ensureFetched()
-	if fetched == nil {
-		return 0
-	}
-
-	discovered, err := registry.ScanRepo(fetched.Dir)
-	if err != nil {
-		ui.Warn("scan %s: %v", src.Alias, err)
-		return 0
-	}
-
-	var newSkills []registry.DiscoveredSkill
-	for _, d := range discovered {
-		if _, exists := cfg.Skills[d.Name]; !exists {
-			newSkills = append(newSkills, d)
-		}
-	}
-	if len(newSkills) == 0 {
-		return 0
-	}
-
-	if dryRun {
-		for _, s := range newSkills {
-			ui.Info("+ %s (new, would install)", s.Name)
-		}
-		return len(newSkills)
-	}
-
-	ui.Info("Found %d new skill(s) in %s", len(newSkills), src.Alias)
-	selected, err := prompt.SelectSkills(newSkills)
-	if err != nil {
-		ui.Warn("%v", err)
-		return 0
-	}
-	if len(selected) == 0 {
-		return 0
-	}
-
-	agentList, err := resolveAgents(cmd, cfg)
-	if err != nil {
-		ui.Warn("%v", err)
-		return 0
-	}
-
-	// The source already has installed skills, so it is registered; ensure it
-	// regardless in case the registry entry was pruned.
-	if _, exists := cfg.Repos[repoKey]; !exists {
-		cfg.Repos[repoKey] = config.RepoInfo{Alias: src.Alias, AddedAt: time.Now().UTC()}
-	}
-
-	// Every skill in `selected` is, by construction, absent from cfg.Skills
-	// (newSkills was filtered on that above), so no cross-repo duplicate guard is
-	// needed here — unlike `add`, which can be pointed at an already-installed name.
-	installed := 0
-	for _, skill := range selected {
-		if err := installAndRecord(cfg, fetched, src, repoKey, skill, agentList, projectRoot, false); err != nil {
-			ui.Warn("Failed to install %s: %v", skill.Name, err)
-			continue
-		}
-		ui.Success("%s installed", skill.Name)
-		installed++
-	}
-	return installed
 }
 
 // offerRemoveMissing offers to remove skills whose folder vanished from the
