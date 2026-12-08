@@ -153,6 +153,21 @@ description: Does something useful
 Skill instructions here...
 ```
 
+## Development
+
+```bash
+make build      # bin/skills
+make test       # go test -race ./...
+make lint       # golangci-lint at the version pinned in the Makefile
+make fmt        # gofumpt
+```
+
+Development tools are pinned in the isolated module `dev/tools/go.mod` and run
+with `go tool -modfile=dev/tools/go.mod <tool>`, so they stay out of the CLI's own
+`go.mod`. Don't `go install` them or use globally installed binaries.
+`make update-tools` bumps them; golangci-lint is upgraded by changing
+`GOLANGCI_LINT_VERSION` in the Makefile.
+
 ## License
 
 MIT

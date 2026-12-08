@@ -25,6 +25,9 @@ jobs:
         uses: actions/setup-go@v6
         with:
           go-version-file: go.mod
+          cache-dependency-path: |
+            go.sum
+            dev/tools/go.sum
 
       - name: Build
         run: go build ./...
@@ -32,5 +35,11 @@ jobs:
       - name: Vet
         run: go vet ./...
 
+      - name: Format check
+        run: make fmt-check
+
+      - name: Lint
+        run: make lint
+
       - name: Test with race
-        run: go test -race ./...
+        run: make test
