@@ -467,12 +467,3 @@ func mustRun(t *testing.T, fn func() error) {
 		t.Fatalf("command failed: %v", err)
 	}
 }
-
-func containsName(haystack, name string) bool {
-	for i := 0; i+len(name) <= len(haystack); i++ {
-		if haystack[i:i+len(name)] == name {
-			return true
-		}
-	}
-	return false
-}
