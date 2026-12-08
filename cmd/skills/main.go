@@ -4,18 +4,32 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"runtime/debug"
 
 	commands "github.com/sxwebdev/skills/internal/cmd"
 	"github.com/urfave/cli/v3"
 )
 
-var version = "dev"
+// version is set by release builds: -ldflags "-X main.version=v1.2.3".
+var version string
+
+// appVersion falls back to the module version, which `go install ...@v1.2.3`
+// records, and then to "dev".
+func appVersion() string {
+	if version != "" {
+		return version
+	}
+	if info, ok := debug.ReadBuildInfo(); ok && info.Main.Version != "" && info.Main.Version != "(devel)" {
+		return info.Main.Version
+	}
+	return "dev"
+}
 
 func main() {
 	app := &cli.Command{
 		Name:    "skills",
 		Usage:   "AI agent skills manager",
-		Version: version,
+		Version: appVersion(),
 		Flags: []cli.Flag{
 			&cli.BoolFlag{
 				Name:    "local",
