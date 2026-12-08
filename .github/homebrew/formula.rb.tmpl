@@ -1,0 +1,40 @@
+class Skills < Formula
+  desc "Manage AI agent skills from Git repositories and local paths"
+  homepage "https://github.com/sxwebdev/skills"
+  license "MIT"
+
+  # Pre-built binaries of the GitHub release: installing needs no Go.
+  on_macos do
+    on_arm do
+      url "@BASE@/skills_@VERSION@_darwin_arm64.tar.gz"
+      sha256 "@SHA_darwin_arm64@"
+    end
+    on_intel do
+      url "@BASE@/skills_@VERSION@_darwin_amd64.tar.gz"
+      sha256 "@SHA_darwin_amd64@"
+    end
+  end
+
+  on_linux do
+    on_arm do
+      url "@BASE@/skills_@VERSION@_linux_arm64.tar.gz"
+      sha256 "@SHA_linux_arm64@"
+    end
+    on_intel do
+      url "@BASE@/skills_@VERSION@_linux_amd64.tar.gz"
+      sha256 "@SHA_linux_amd64@"
+    end
+  end
+
+  def install
+    bin.install "skills"
+  end
+
+  test do
+    assert_match "skills version v#{version}", shell_output("#{bin}/skills --version")
+
+    # Scaffolds a skill without touching the network or the agents.
+    system bin/"skills", "init", "demo"
+    assert_match "name: demo", (testpath/"skills/demo/SKILL.md").read
+  end
+end

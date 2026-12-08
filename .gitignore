@@ -38,3 +38,6 @@ bin/
 /dev/tools/*
 !/dev/tools/go.mod
 !/dev/tools/go.sum
+
+# Release builds
+/.artifacts/

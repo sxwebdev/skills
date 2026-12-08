@@ -12,6 +12,19 @@ Skills are stored in `~/.agents/skills/` and linked into agent-specific director
 ## Installation
 
 ```bash
+brew trust --tap sxwebdev/tap   # once
+brew install sxwebdev/tap/skills
+```
+
+Use the full name: `skills` alone is another tool in homebrew/core (skills.sh).
+
+The formula installs the pre-built binary of the release, for macOS and Linux, on arm64 and
+x86_64: Go is not needed. The archives for Windows are on the
+[releases](https://github.com/sxwebdev/skills/releases) page.
+
+From source:
+
+```bash
 go install github.com/sxwebdev/skills/cmd/skills@latest
 ```
 

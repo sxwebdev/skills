@@ -5,12 +5,15 @@ on:
     branches: [master]
   pull_request:
     branches: [master]
+  workflow_call:
 
 permissions:
   contents: read
 
+# github.workflow is the caller's name when release.yml calls this workflow, so a
+# push to master does not cancel the checks of a release.
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -43,3 +46,33 @@ jobs:
 
       - name: Test with race
         run: make test
+
+  release-snapshot:
+    name: Release snapshot
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Set up Go
+        uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+
+      - uses: goreleaser/goreleaser-action@v7
+        with:
+          version: v2.18.2
+          install-only: true
+
+      - name: Build all targets
+        run: |
+          goreleaser check
+          goreleaser release --snapshot --clean --parallelism 2
+
+      - name: Generate the Homebrew formula from the snapshot
+        run: |
+          version="$(ls .artifacts/release/*_darwin_arm64.tar.gz | sed -E 's|.*_([^_]+)_darwin_arm64.tar.gz|\1|')"
+          .github/homebrew/formula.sh "v$version" .artifacts/release/checksums.txt https://example.invalid > formula.rb
+          ruby -c formula.rb
