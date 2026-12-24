@@ -9,7 +9,7 @@ GO_TOOL   := go tool -modfile=$(TOOLS_MOD)
 
 # golangci-lint is not a tool of any module (its maintainers advise against
 # building it as a dependency): it is installed at this exact version into bin/.
-GOLANGCI_LINT_VERSION := v2.15.0
+GOLANGCI_LINT_VERSION := v2.16.0
 GOLANGCI_LINT         := bin/golangci-lint-$(GOLANGCI_LINT_VERSION)
 
 help: # Command list

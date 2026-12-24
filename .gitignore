@@ -41,3 +41,5 @@ bin/
 
 # Release builds
 /.artifacts/
+
+.DS_Store
